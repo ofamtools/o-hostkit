@@ -2,6 +2,179 @@
 
 Generated stripped-down Go API summary for agents (`apidoc`).
 
+## `ofam.dev/o-hostkit/audio` (`package audio`)
+
+Package audio provides cross-platform OS audio device, media playback, and Phase-1 speech dictation backends with zero CGO dependencies.
+
+### Constants
+```go
+const (
+	DeviceOutput	= "output"
+	DeviceInput	= "input"
+)
+const (
+	MediaStatePlaying	= "playing"
+	MediaStatePaused	= "paused"
+	MediaStateStopped	= "stopped"
+	MediaStateRunning	= "running"
+
+	MediaOpPlayPause	= "play_pause"
+	MediaOpPlay		= "play"
+	MediaOpPause		= "pause"
+	MediaOpNext		= "next"
+	MediaOpPrev		= "prev"
+	MediaOpStop		= "stop"
+)
+```
+
+### Functions
+- `func SpeechFile(ctx context.Context, source string) (heard string, remove func(), err error)` — SpeechFile is the file to transcribe for source: source itself, or its sound as a temporary mono 16 kHz WAV. Without ffmpeg audio goes to the backend as it is. remove is never nil.
+
+### Types
+#### `type AudioDevice`
+AudioDevice represents one output or input audio hardware/virtual device.
+```go
+type AudioDevice struct {
+	ID		string	`json:"id"`
+	Name		string	`json:"name"`
+	Kind		string	`json:"kind"`
+	Default		bool	`json:"default"`
+	Manufacturer	string	`json:"manufacturer,omitempty"`
+	Transport	string	`json:"transport,omitempty"`
+	SampleRate	int	`json:"sampleRate,omitempty"`
+	Channels	int	`json:"channels,omitempty"`
+	AVIndex		int	`json:"avIndex"`
+}
+```
+
+#### `type AudioView`
+AudioView is a live snapshot of Now Playing apps, audio devices, volumes, and dictation status.
+```go
+type AudioView struct {
+	Platform	string			`json:"platform"`
+	Media		[]MediaApp		`json:"media"`
+	Outputs		[]AudioDevice		`json:"outputs"`
+	Inputs		[]AudioDevice		`json:"inputs"`
+	Volume		AudioVolume		`json:"volume"`
+	Dictation	DictationCapability	`json:"dictation"`
+	Problems	[]string		`json:"problems,omitempty"`
+	At		time.Time		`json:"at,omitzero"`
+}
+```
+- `func (v AudioView) DefaultInput() (AudioDevice, bool)` — DefaultInput returns the active input device, if known.
+- `func (v AudioView) DefaultOutput() (AudioDevice, bool)` — DefaultOutput returns the active output device, if known.
+
+#### `type AudioVolume`
+AudioVolume holds current system output and input levels and mute states.
+```go
+type AudioVolume struct {
+	OutputVolume	int	`json:"outputVolume"`
+	OutputMuted	bool	`json:"outputMuted"`
+	InputVolume	int	`json:"inputVolume"`
+	InputMuted	bool	`json:"inputMuted"`
+	AlertVolume	int	`json:"alertVolume,omitempty"`
+	Known		bool	`json:"known"`
+}
+```
+
+#### `type Backend`
+Backend abstracts OS-specific audio devices, volume/mute, Now Playing media apps, and microphone capture so macOS works natively while Linux/tests stay clean.
+```go
+type Backend interface {
+	Snapshot(ctx context.Context, cfg DictationConfig) (AudioView, error)
+	MediaControl(ctx context.Context, app, op string) (string, error)
+	SetDefaultDevice(ctx context.Context, kind, name string) error
+	SetVolume(ctx context.Context, kind string, level int) (AudioVolume, error)
+	SetMute(ctx context.Context, kind string, muted bool) (AudioVolume, error)
+	ToggleMute(ctx context.Context, kind string) (AudioVolume, error)
+	DetectDictation(cfg DictationConfig) DictationCapability
+	StartRecording(ctx context.Context, device, wavPath string) (*Recorder, error)
+	Transcribe(ctx context.Context, cfg DictationConfig, wavPath string) (transcript, backend string, err error)
+}
+```
+
+#### `type DictationCapability`
+DictationCapability describes detected local/API audio recording and speech-to-text tools.
+```go
+type DictationCapability struct {
+	Platform	string	`json:"platform"`
+	Recorder	string	`json:"recorder,omitempty"`
+	RecorderPath	string	`json:"recorderPath,omitempty"`
+	STTBackend	string	`json:"sttBackend,omitempty"`
+	STTPath		string	`json:"sttPath,omitempty"`
+	Model		string	`json:"model,omitempty"`
+	Available	bool	`json:"available"`
+	SetupHint	string	`json:"setupHint,omitempty"`
+}
+```
+
+#### `type DictationConfig`
+DictationConfig carries user settings for speech-to-text transcription.
+```go
+type DictationConfig struct {
+	Backend		string
+	Model		string
+	Language	string
+	Prompt		string
+	MaxSeconds	int
+}
+```
+
+#### `type MediaApp`
+MediaApp represents a running media player or Now Playing source.
+```go
+type MediaApp struct {
+	ID		string	`json:"id"`
+	App		string	`json:"app"`
+	State		string	`json:"state"`
+	Title		string	`json:"title,omitempty"`
+	Artist		string	`json:"artist,omitempty"`
+	Album		string	`json:"album,omitempty"`
+	PositionSec	float64	`json:"positionSec,omitempty"`
+	DurationSec	float64	`json:"durationSec,omitempty"`
+	Controllable	bool	`json:"controllable"`
+	Source		string	`json:"source,omitempty"`
+}
+```
+- `func (m MediaApp) TrackLabel() string` — TrackLabel formats the media item's track and artist concisely.
+
+#### `type Recorder`
+Recorder manages a single active microphone capture subprocess. Strictly encapsulated: zero exported fields.
+```go
+type Recorder struct {
+	// contains filtered or unexported fields
+}
+```
+- `func (r *Recorder) Cancel()` — Cancel aborts recording immediately and removes the temporary audio file.
+- `func (r *Recorder) Device() string` — Device returns the input device label used for this recording.
+- `func (r *Recorder) StartedAt() time.Time` — StartedAt returns when recording began.
+- `func (r *Recorder) Stop() (string, int, error)` — Stop gracefully finalizes the recording so the WAV header is flushed cleanly.
+- `func (r *Recorder) WAVPath() string` — WAVPath returns the destination WAV file path.
+
+#### `type Service`
+Service coordinates the audio backend and active dictation recording lifecycle. Strictly encapsulated: zero exported fields.
+```go
+type Service struct {
+	// contains filtered or unexported fields
+}
+```
+- `func NewService(audioDir string) *Service` — NewService creates a Service backed by the platform-native Backend.
+- `func NewServiceWithBackend(b Backend, audioDir string) *Service` — NewServiceWithBackend creates a Service using an explicit Backend (e.g. for tests).
+- `func (s *Service) CancelRecording()` — CancelRecording aborts any active recording cleanly.
+- `func (s *Service) DetectDictation(cfg DictationConfig) DictationCapability`
+- `func (s *Service) IsRecording() (bool, time.Time, string)` — IsRecording reports whether a dictation capture is currently active.
+- `func (s *Service) MediaControl(ctx context.Context, app, op string) (string, error)`
+- `func (s *Service) SetBackend(b Backend)` — SetBackend swaps the underlying audio backend.
+- `func (s *Service) SetDefaultDevice(ctx context.Context, kind, name string) error`
+- `func (s *Service) SetMute(ctx context.Context, kind string, muted bool) (AudioVolume, error)`
+- `func (s *Service) SetVolume(ctx context.Context, kind string, level int) (AudioVolume, error)`
+- `func (s *Service) Snapshot(ctx context.Context, cfg DictationConfig) (AudioView, error)`
+- `func (s *Service) StartRecording(ctx context.Context, device string) (wavPath string, startedAt time.Time, err error)` — StartRecording begins capturing audio into a timestamped WAV file under audioDir.
+- `func (s *Service) TakeRecording() *Recorder` — TakeRecording hands over the active recording, to be stopped by the caller: finalizing takes a moment, and a new recording can start meanwhile. It is nil when nothing records.
+- `func (s *Service) ToggleMute(ctx context.Context, kind string) (AudioVolume, error)`
+- `func (s *Service) Transcribe(ctx context.Context, cfg DictationConfig, wavPath string) (string, string, error)` — Transcribe runs STT over an existing WAV/audio file.
+
+
 ## `ofam.dev/o-hostkit/rpcpipe` (`package rpcpipe`)
 
 ### Types
