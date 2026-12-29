@@ -1,6 +1,11 @@
 package audio
 
-import "time"
+import (
+	"cmp"
+	"fmt"
+	"strings"
+	"time"
+)
 
 // Device kinds.
 const (
@@ -84,6 +89,23 @@ type DictationCapability struct {
 	Model        string `json:"model,omitempty"`
 	Available    bool   `json:"available"`
 	SetupHint    string `json:"setupHint,omitempty"`
+}
+
+// Table formats DictationCapability cleanly for CLI output.
+func (c DictationCapability) Table() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Platform: %s\n", cmp.Or(c.Platform, "unknown"))
+	fmt.Fprintf(&b, "Recorder: %s (%s)\n", cmp.Or(c.Recorder, "missing"), cmp.Or(c.RecorderPath, "-"))
+	fmt.Fprintf(&b, "STT:      %s (%s)\n", cmp.Or(c.STTBackend, "missing"), cmp.Or(c.STTPath, "-"))
+	if c.Model != "" {
+		fmt.Fprintf(&b, "Model:    %s\n", c.Model)
+	}
+	if c.Available {
+		fmt.Fprintln(&b, "Status:   ready")
+	} else {
+		fmt.Fprintf(&b, "Status:   setup needed — %s\n", cmp.Or(c.SetupHint, "install ffmpeg + whisper"))
+	}
+	return strings.TrimRight(b.String(), "\n")
 }
 
 // AudioView is a live snapshot of Now Playing apps, audio devices, volumes, and dictation status.

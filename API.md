@@ -107,6 +107,7 @@ type DictationCapability struct {
 	SetupHint	string	`json:"setupHint,omitempty"`
 }
 ```
+- `func (c DictationCapability) Table() string` — Table formats DictationCapability cleanly for CLI output.
 
 #### `type DictationConfig`
 DictationConfig carries user settings for speech-to-text transcription.
