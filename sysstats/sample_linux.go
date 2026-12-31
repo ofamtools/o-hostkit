@@ -101,8 +101,8 @@ func volumeBytes(path string) (free, total uint64, err error) {
 	return uint64(fs.Bavail) * bsize, uint64(fs.Blocks) * bsize, nil
 }
 
-func readAppTreeUsage(ctx context.Context, selfPID, numCPU int) (ProcessTreeStats, bool) {
-	if os.Getenv("BRIGHT_NO_EXEC") == "1" {
+func readAppTreeUsage(ctx context.Context, selfPID, numCPU int, rootNames []string) (ProcessTreeStats, bool) {
+	if noExecDisabled() {
 		return ProcessTreeStats{}, false
 	}
 	subCtx, cancel := context.WithTimeout(ctx, psCommandTimeout)
@@ -111,5 +111,5 @@ func readAppTreeUsage(ctx context.Context, selfPID, numCPU int) (ProcessTreeStat
 	if err != nil {
 		return ProcessTreeStats{}, false
 	}
-	return ParsePSProcesses(string(out), selfPID, numCPU)
+	return ParsePSProcessesForRoots(string(out), selfPID, numCPU, rootNames)
 }

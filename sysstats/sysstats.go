@@ -19,6 +19,18 @@ import (
 // DefaultInterval is the default background polling cadence for Sampler.
 const DefaultInterval = 3 * time.Second
 
+var defaultRootNames = []string{"bright", "mab", "mabu"}
+
+// DefaultRootNames returns a copy of the default app root process names
+// matched when measuring the app process tree.
+func DefaultRootNames() []string {
+	return append([]string(nil), defaultRootNames...)
+}
+
+func noExecDisabled() bool {
+	return os.Getenv("BRIGHT_NO_EXEC") == "1" || os.Getenv("MAB_NO_EXEC") == "1"
+}
+
 const (
 	primeWaitMax     = 350 * time.Millisecond
 	psCommandTimeout = time.Second
@@ -80,6 +92,7 @@ type Sampler struct {
 	mu            sync.Mutex
 	interval      time.Duration
 	diskPaths     []string
+	rootNames     []string
 	deterministic bool
 	started       bool
 	stopped       bool
@@ -117,6 +130,24 @@ func WithDeterministic(snap Snapshot) *Sampler {
 	return s
 }
 
+// SetRootNames configures the executable base names treated as roots of the
+// app process tree (for example "bright", "mab", "mabu"). Passing no non-empty
+// names resets to DefaultRootNames.
+func (s *Sampler) SetRootNames(names ...string) {
+	if s == nil {
+		return
+	}
+	var cleaned []string
+	for _, name := range names {
+		if n := strings.TrimSpace(name); n != "" {
+			cleaned = append(cleaned, n)
+		}
+	}
+	s.mu.Lock()
+	s.rootNames = cleaned
+	s.mu.Unlock()
+}
+
 // SetOnUpdate registers a callback invoked whenever background sampling stores
 // a new snapshot.
 func (s *Sampler) SetOnUpdate(fn func()) {
@@ -149,13 +180,13 @@ func (s *Sampler) Snapshot() Snapshot {
 }
 
 // Start begins background sampling in a single goroutine. It is idempotent and
-// skips background work when deterministic or when BRIGHT_NO_EXEC=1.
+// skips background work when deterministic or when BRIGHT_NO_EXEC=1 or MAB_NO_EXEC=1.
 func (s *Sampler) Start() {
 	if s == nil {
 		return
 	}
 	s.mu.Lock()
-	if s.deterministic || s.started || s.stopped || os.Getenv("BRIGHT_NO_EXEC") == "1" {
+	if s.deterministic || s.started || s.stopped || noExecDisabled() {
 		s.mu.Unlock()
 		return
 	}
@@ -271,6 +302,7 @@ func (s *Sampler) SampleOnce(ctx context.Context) Snapshot {
 	s.mu.Lock()
 	deterministic := s.deterministic
 	paths := append([]string(nil), s.diskPaths...)
+	rootNames := append([]string(nil), s.rootNames...)
 	s.mu.Unlock()
 	if deterministic {
 		return s.Snapshot()
@@ -282,7 +314,7 @@ func (s *Sampler) SampleOnce(ctx context.Context) Snapshot {
 		SampledAt: time.Now(),
 	}
 
-	tree, hasTree := readAppTreeUsage(ctx, os.Getpid(), cores)
+	tree, hasTree := readAppTreeUsage(ctx, os.Getpid(), cores, rootNames)
 
 	if ticks, err := readCPUTicks(); err == nil {
 		prior, wasPrimed := s.swapCPUTicks(ticks)
@@ -438,19 +470,34 @@ func parsePSProcRow(line string) (psProcRow, bool) {
 	}, true
 }
 
-func isBrightRootProcess(pid int, comm string, selfPID int) bool {
+func isAppRootProcess(pid int, comm string, selfPID int, rootNames []string) bool {
 	if selfPID > 0 && pid == selfPID {
 		return true
 	}
 	base := filepath.Base(strings.TrimSpace(comm))
 	base = strings.TrimPrefix(base, "-")
-	return base == "bright"
+	if len(rootNames) == 0 {
+		rootNames = defaultRootNames
+	}
+	for _, want := range rootNames {
+		if base == want {
+			return true
+		}
+	}
+	return false
 }
 
 // ParsePSProcesses parses `ps -A -o pid=,ppid=,%cpu=,rss=,comm=` output in one
-// pass into whole-system CPU % and Bright (client + daemon + all spawned pane
-// descendants) CPU % and RSS bytes.
+// pass into whole-system CPU % and app (client + daemon + all spawned pane
+// descendants matching DefaultRootNames) CPU % and RSS bytes.
 func ParsePSProcesses(out string, selfPID, numCPU int) (ProcessTreeStats, bool) {
+	return ParsePSProcessesForRoots(out, selfPID, numCPU, nil)
+}
+
+// ParsePSProcessesForRoots parses `ps -A -o pid=,ppid=,%cpu=,rss=,comm=` output
+// using rootNames as the executable base names treated as app roots. When
+// rootNames is empty, DefaultRootNames is used.
+func ParsePSProcessesForRoots(out string, selfPID, numCPU int, rootNames []string) (ProcessTreeStats, bool) {
 	if numCPU <= 0 {
 		return ProcessTreeStats{}, false
 	}
@@ -469,7 +516,7 @@ func ParsePSProcesses(out string, selfPID, numCPU int) (ProcessTreeStats, bool) 
 		sysCPUSum += row.cpu
 		procs[row.pid] = row
 		children[row.ppid] = append(children[row.ppid], row.pid)
-		if isBrightRootProcess(row.pid, row.comm, selfPID) {
+		if isAppRootProcess(row.pid, row.comm, selfPID, rootNames) {
 			roots = append(roots, row.pid)
 		}
 	}

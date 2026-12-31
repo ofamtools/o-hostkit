@@ -263,6 +263,7 @@ const DefaultInterval = 3 * time.Second
 
 ### Functions
 - `func ClampPct(v float64) float64` — ClampPct bounds a percentage to [0, 100], converting NaN/-Inf to 0 and +Inf to 100.
+- `func DefaultRootNames() []string` — DefaultRootNames returns a copy of the default app root process names matched when measuring the app process tree.
 - `func DiskPaths() []string` — DiskPaths returns candidate filesystem paths in preference order ($HOME, macOS Data volume, root).
 - `func FormatBytesCompact(b uint64) string` — FormatBytesCompact formats a byte count into a compact label such as "512M", "36G", "926G", "1T", or "1.5T".
 - `func ReadDisk(paths []string) (path string, free, total uint64, err error)` — ReadDisk returns free (user-available) and total bytes for the first readable path in paths.
@@ -289,7 +290,8 @@ type ProcessTreeStats struct {
 	HasSys		bool
 }
 ```
-- `func ParsePSProcesses(out string, selfPID, numCPU int) (ProcessTreeStats, bool)` — ParsePSProcesses parses `ps -A -o pid=,ppid=,%cpu=,rss=,comm=` output in one pass into whole-system CPU % and Bright (client + daemon + all spawned pane descendants) CPU % and R...
+- `func ParsePSProcesses(out string, selfPID, numCPU int) (ProcessTreeStats, bool)` — ParsePSProcesses parses `ps -A -o pid=,ppid=,%cpu=,rss=,comm=` output in one pass into whole-system CPU % and app (client + daemon + all spawned pane descendants matching Defaul...
+- `func ParsePSProcessesForRoots(out string, selfPID, numCPU int, rootNames []string) (ProcessTreeStats, bool)` — ParsePSProcessesForRoots parses `ps -A -o pid=,ppid=,%cpu=,rss=,comm=` output using rootNames as the executable base names treated as app roots.
 
 #### `type Sampler`
 Sampler polls system and Bright-tree statistics on a single background goroutine and exposes lock-free snapshots.
@@ -302,9 +304,10 @@ type Sampler struct {
 - `func WithDeterministic(snap Snapshot) *Sampler` — WithDeterministic constructs a Sampler preloaded with snap whose Start is a no-op, enabling fast deterministic tests without goroutines or subprocesses.
 - `func (s *Sampler) SampleOnce(ctx context.Context) Snapshot` — SampleOnce collects a single synchronous Snapshot and updates the sampler's stored snapshot.
 - `func (s *Sampler) SetOnUpdate(fn func())` — SetOnUpdate registers a callback invoked whenever background sampling stores a new snapshot.
+- `func (s *Sampler) SetRootNames(names ...string)` — SetRootNames configures the executable base names treated as roots of the app process tree (for example "bright", "mab", "mabu").
 - `func (s *Sampler) SetSnapshot(snap Snapshot)` — SetSnapshot directly replaces the current snapshot (primarily for tests).
 - `func (s *Sampler) Snapshot() Snapshot` — Snapshot returns the most recent Snapshot without blocking or locking.
-- `func (s *Sampler) Start()` — Start begins background sampling in a single goroutine. It is idempotent and skips background work when deterministic or when BRIGHT_NO_EXEC=1.
+- `func (s *Sampler) Start()` — Start begins background sampling in a single goroutine. It is idempotent and skips background work when deterministic or when BRIGHT_NO_EXEC=1 or MAB_NO_EXEC=1.
 - `func (s *Sampler) Stop()` — Stop halts background sampling and waits for the sampler goroutine to exit. Safe to call multiple times or when Start was never called.
 
 #### `type Snapshot`

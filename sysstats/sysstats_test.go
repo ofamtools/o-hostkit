@@ -49,22 +49,29 @@ func TestWithDeterministicReturnsSnapshotWithoutStarting(t *testing.T) {
 }
 
 func TestSamplerSkipsBackgroundWhenNoExecSet(t *testing.T) {
-	t.Setenv("BRIGHT_NO_EXEC", "1")
-	s := New(20 * time.Millisecond)
-	var updates atomic.Int32
-	s.SetOnUpdate(func() { updates.Add(1) })
-	s.Start()
-	time.Sleep(60 * time.Millisecond)
-	s.Stop()
-	s.Stop() // idempotent
+	for _, envKey := range []string{"BRIGHT_NO_EXEC", "MAB_NO_EXEC"} {
+		t.Run(envKey, func(t *testing.T) {
+			t.Setenv("BRIGHT_NO_EXEC", "")
+			t.Setenv("MAB_NO_EXEC", "")
+			t.Setenv(envKey, "1")
+			s := New(20 * time.Millisecond)
+			var updates atomic.Int32
+			s.SetOnUpdate(func() { updates.Add(1) })
+			s.Start()
+			time.Sleep(60 * time.Millisecond)
+			s.Stop()
+			s.Stop() // idempotent
 
-	if updates.Load() != 0 {
-		t.Fatalf("expected 0 background updates when BRIGHT_NO_EXEC=1, got %d", updates.Load())
+			if updates.Load() != 0 {
+				t.Fatalf("expected 0 background updates when %s=1, got %d", envKey, updates.Load())
+			}
+		})
 	}
 }
 
 func TestSamplerStartStopConcurrentReads(t *testing.T) {
 	t.Setenv("BRIGHT_NO_EXEC", "")
+	t.Setenv("MAB_NO_EXEC", "")
 	s := New(50 * time.Millisecond)
 	updated := make(chan struct{}, 4)
 	s.SetOnUpdate(func() {
@@ -170,6 +177,38 @@ func TestParsePSProcessesSumsBrightAndDescendants(t *testing.T) {
 	wantRAM := uint64(20480+102400+204800+10240+51200) * 1024
 	if got.AppRAMBytes != wantRAM {
 		t.Fatalf("AppRAMBytes = %d, want %d", got.AppRAMBytes, wantRAM)
+	}
+}
+
+func TestParsePSProcessesMatchesDefaultAndCustomRootNames(t *testing.T) {
+	for _, bin := range []string{"bright", "mab", "mabu"} {
+		t.Run(bin, func(t *testing.T) {
+			raw := "  300 1 12.0 10240 /Users/dev/bin/" + bin + "\n  301 300 18.0 51200 /usr/bin/codex\n  999 1 30.0 40960 /bin/other\n"
+			// selfPID=100 is not in the sample; daemon/other window must still be matched by name.
+			got, ok := ParsePSProcesses(raw, 100, 1)
+			if !ok || !got.HasApp {
+				t.Fatalf("%s: expected HasApp=true, got %+v (ok=%v)", bin, got, ok)
+			}
+			if math.Abs(got.AppCPUPct-30.0) > 1e-6 {
+				t.Fatalf("%s: AppCPUPct = %v, want 30.0", bin, got.AppCPUPct)
+			}
+			wantRAM := uint64(10240+51200) * 1024
+			if got.AppRAMBytes != wantRAM {
+				t.Fatalf("%s: AppRAMBytes = %d, want %d", bin, got.AppRAMBytes, wantRAM)
+			}
+		})
+	}
+
+	raw := "  400 1 15.0 2048 /usr/local/bin/customapp\n  401 400 5.0 1024 /bin/sh\n  500 1 10.0 4096 /Users/dev/bin/mabu\n"
+	got, ok := ParsePSProcessesForRoots(raw, 100, 1, []string{"customapp"})
+	if !ok || !got.HasApp {
+		t.Fatalf("custom root: expected HasApp=true, got %+v (ok=%v)", got, ok)
+	}
+	if math.Abs(got.AppCPUPct-20.0) > 1e-6 {
+		t.Fatalf("custom root: AppCPUPct = %v, want 20.0", got.AppCPUPct)
+	}
+	if got.AppRAMBytes != uint64(2048+1024)*1024 {
+		t.Fatalf("custom root: AppRAMBytes = %d, want %d", got.AppRAMBytes, uint64(2048+1024)*1024)
 	}
 }
 

@@ -21,6 +21,6 @@ func volumeBytes(string) (free, total uint64, err error) {
 	return 0, 0, errUnsupported
 }
 
-func readAppTreeUsage(context.Context, int, int) (ProcessTreeStats, bool) {
+func readAppTreeUsage(context.Context, int, int, []string) (ProcessTreeStats, bool) {
 	return ProcessTreeStats{}, false
 }
