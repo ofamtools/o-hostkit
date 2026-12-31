@@ -146,7 +146,7 @@ func (g guard) keepsPath(path string) string {
 		return g.look.KeepProblem
 	}
 	if !filepath.IsAbs(path) {
-		return "Bright cannot tell where it is"
+		return "Mabuchii cannot tell where it is"
 	}
 	for _, p := range g.where.names(path) {
 		for _, keep := range g.look.KeepPaths {
@@ -157,7 +157,7 @@ func (g guard) keepsPath(path string) string {
 		for _, data := range g.data {
 			for _, own := range g.where.names(data) {
 				if insideFold(p, []string{own}) || insideFold(own, []string{p}) {
-					return "Bright's own data is in it"
+					return "Mabuchii's own data is in it"
 				}
 			}
 		}
@@ -168,7 +168,7 @@ func (g guard) keepsPath(path string) string {
 // usedBy is why a place is in use right now, or "".
 func (g guard) usedBy(paths []string) string {
 	if g.uses == nil {
-		return "Bright cannot see if something uses it now"
+		return "Mabuchii cannot see if something uses it now"
 	}
 	var all []string
 	for _, path := range paths {
@@ -270,12 +270,12 @@ func also(a, b string) string {
 
 func (g guard) judgePlace(p Place, u Usage) Row {
 	r := Row{
-		ID: OwnSource + ":" + p.ID, Source: OwnSource, Part: PartDisk, Name: p.Name, Purpose: p.Purpose, Group: "bright", Belongs: "Bright",
+		ID: OwnSource + ":" + p.ID, Source: OwnSource, Part: PartDisk, Name: p.Name, Purpose: p.Purpose, Group: "mabuchii", Belongs: "Mabuchii",
 		Bytes: u.Bytes, OwnBytes: u.Bytes, Paths: p.Paths, Used: u.Changed, Loses: p.Loses,
 	}
 	why := p.Keep
 	if why == "" && p.Clear == nil {
-		why = "Bright does not remove it"
+		why = "Mabuchii does not remove it"
 	}
 	for _, path := range p.Paths {
 		why = cmp.Or(why, g.keepsPath(path))

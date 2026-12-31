@@ -338,7 +338,7 @@ const (
 	VerbRevoke	= "revoke"
 )
 const AlwaysKept = "/Volumes/yaba"
-const OwnSource = "bright"
+const OwnSource = "mabuchii"
 const ToolRowPrefix = "source:"
 ```
 
@@ -680,7 +680,7 @@ type View struct {
 
 ## `ofam.dev/o-hostkit/sysstats` (`package sysstats`)
 
-Package sysstats samples host and Bright-process-tree CPU, RAM, and disk statistics in a lightweight, encapsulated background sampler.
+Package sysstats samples host and Mabuchii-process-tree CPU, RAM, and disk statistics in a lightweight, encapsulated background sampler.
 
 ### Constants
 ```go
@@ -706,7 +706,7 @@ type CPUTicks struct {
 - `func (t CPUTicks) BusyPercentSince(prior CPUTicks) float64` — BusyPercentSince returns the busy share (0..100) of ticks elapsed since prior.
 
 #### `type ProcessTreeStats`
-ProcessTreeStats aggregates Bright process + descendant usage from a ps snapshot.
+ProcessTreeStats aggregates Mabuchii process + descendant usage from a ps snapshot.
 ```go
 type ProcessTreeStats struct {
 	AppCPUPct	float64
@@ -720,7 +720,7 @@ type ProcessTreeStats struct {
 - `func ParsePSProcessesForRoots(out string, selfPID, numCPU int, rootNames []string) (ProcessTreeStats, bool)` — ParsePSProcessesForRoots parses `ps -A -o pid=,ppid=,%cpu=,rss=,comm=` output using rootNames as the executable base names treated as app roots.
 
 #### `type Sampler`
-Sampler polls system and Bright-tree statistics on a single background goroutine and exposes lock-free snapshots.
+Sampler polls system and Mabuchii-tree statistics on a single background goroutine and exposes lock-free snapshots.
 ```go
 type Sampler struct {
 	// contains filtered or unexported fields
@@ -730,14 +730,14 @@ type Sampler struct {
 - `func WithDeterministic(snap Snapshot) *Sampler` — WithDeterministic constructs a Sampler preloaded with snap whose Start is a no-op, enabling fast deterministic tests without goroutines or subprocesses.
 - `func (s *Sampler) SampleOnce(ctx context.Context) Snapshot` — SampleOnce collects a single synchronous Snapshot and updates the sampler's stored snapshot.
 - `func (s *Sampler) SetOnUpdate(fn func())` — SetOnUpdate registers a callback invoked whenever background sampling stores a new snapshot.
-- `func (s *Sampler) SetRootNames(names ...string)` — SetRootNames configures the executable base names treated as roots of the app process tree (for example "bright", "mab", "mabu").
+- `func (s *Sampler) SetRootNames(names ...string)` — SetRootNames configures the executable base names treated as roots of the app process tree (for example "mabuchii", "mab", "mabu").
 - `func (s *Sampler) SetSnapshot(snap Snapshot)` — SetSnapshot directly replaces the current snapshot (primarily for tests).
 - `func (s *Sampler) Snapshot() Snapshot` — Snapshot returns the most recent Snapshot without blocking or locking.
-- `func (s *Sampler) Start()` — Start begins background sampling in a single goroutine. It is idempotent and skips background work when deterministic or when BRIGHT_NO_EXEC=1 or MAB_NO_EXEC=1.
+- `func (s *Sampler) Start()` — Start begins background sampling in a single goroutine. It is idempotent and skips background work when deterministic or when MABUCHII_NO_EXEC=1 or MAB_NO_EXEC=1.
 - `func (s *Sampler) Stop()` — Stop halts background sampling and waits for the sampler goroutine to exit. Safe to call multiple times or when Start was never called.
 
 #### `type Snapshot`
-Snapshot is an immutable point-in-time reading of Bright's resource footprint alongside whole-machine CPU, memory, and disk utilization.
+Snapshot is an immutable point-in-time reading of Mabuchii's resource footprint alongside whole-machine CPU, memory, and disk utilization.
 ```go
 type Snapshot struct {
 	HasCPU		bool

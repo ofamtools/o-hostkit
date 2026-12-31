@@ -100,15 +100,15 @@ func testPrograms() []Program {
 	shell.Terminal = true
 	return []Program{
 		program(1, 0, "/sbin/launchd", day), root, program(6, 1, "/System/Library/Fake.framework/faked", day),
-		program(10, 1, "/Applications/Term.app/Contents/MacOS/Term", day), program(11, 10, "/Users/x/bin/bright", day),
+		program(10, 1, "/Applications/Term.app/Contents/MacOS/Term", day), program(11, 10, "/Users/x/bin/mabuchii", day),
 		program(12, 10, "/Applications/Term.app/Contents/MacOS/Helper", day),
-		program(20, 1, "/Users/x/bin/bright", day), program(21, 20, "/usr/bin/git", time.Second),
+		program(20, 1, "/Users/x/bin/mabuchii", day), program(21, 20, "/usr/bin/git", time.Second),
 		program(30, 20, "/bin/zsh", day), program(31, 30, "/opt/claude/versions/2.1.3", day), program(32, 31, "/usr/local/bin/node", time.Minute),
 		program(40, 20, "/bin/zsh", day), program(41, 20, "/bin/zsh", day), program(42, 41, "/opt/bin/agy", day), program(43, 41, "/usr/bin/make", day), program(44, 20, "/opt/bin/agy", day),
 		program(61, 1, "/tmp/a/script", day), program(62, 61, "/bin/sleep", day),
 		program(50, 1, "/tmp/a/idle", day), program(51, 50, "/tmp/a/idle-child", day),
 		program(52, 1, "/tmp/a/service", day), program(53, 1, "/tmp/a/young", time.Minute), program(54, 1, "/tmp/a/listens", day),
-		program(55, 1, "/tmp/a/unknown", day), hot, program(57, 1, "/tmp/a/bright", day), program(58, 1, "/Users/x/bin/other", day),
+		program(55, 1, "/tmp/a/unknown", day), hot, program(57, 1, "/tmp/a/mabuchii", day), program(58, 1, "/Users/x/bin/other", day),
 		program(59, 1, "/tmp/a/agent", day), shell,
 	}
 }
@@ -130,11 +130,11 @@ func TestHowSafeAProgramIs(t *testing.T) {
 		1:  {"keep", "system", "launchd", "for the system"},
 		5:  {"keep", "system", "thing", "another user"},
 		6:  {"keep", "system", "faked", "part of the system"},
-		10: {"keep", "app", "Term", "A window of Bright runs in it"},
-		11: {"keep", "bright", "bright", "window of Bright"},
+		10: {"keep", "app", "Term", "A window of Mabuchii runs in it"},
+		11: {"keep", "mabuchii", "mabuchii", "window of Mabuchii"},
 		12: {"careful", "app", "Helper", "start it again"},
-		20: {"keep", "bright", "bright", "daemon"},
-		21: {"careful", "bright", "git", "daemon started it"},
+		20: {"keep", "mabuchii", "mabuchii", "daemon"},
+		21: {"careful", "mabuchii", "git", "daemon started it"},
 		30: {"keep", "pane", "zsh", "at work"},
 		31: {"keep", "pane", "claude", "at work"},
 		32: {"careful", "pane", "node", "at work"},
@@ -151,7 +151,7 @@ func TestHowSafeAProgramIs(t *testing.T) {
 		54: {"careful", "leftover", "listens", "port 3000"},
 		55: {"careful", "leftover", "unknown", "cannot see"},
 		56: {"careful", "leftover", "hot", "still works"},
-		57: {"careful", "leftover", "bright", "tries out"},
+		57: {"careful", "leftover", "mabuchii", "tries out"},
 		59: {"careful", "leftover", "agent", "may wait for you"},
 		60: {"careful", "leftover", "shell", "terminal"},
 		58: {"careful", "other", "other", "does not know"},
@@ -268,7 +268,7 @@ func TestHowSafeAPlaceIs(t *testing.T) {
 	}, ",")
 	f := &fakeMachine{dirs: map[int]string{}, programs: []Program{program(9, 1, "/usr/local/go/compile", time.Second)}, links: map[string]string{"/c/link": "/Volumes/yaba/l"}, answers: map[string]string{"fakedf list": `{"rows":[` + rows + `]}`}}
 	src := fakeSource()
-	disk := Disk{Sources: []Source{src}, Data: []string{"/data/bright.db"}}
+	disk := Disk{Sources: []Source{src}, Data: []string{"/data/mabuchii.db"}}
 	file := filepath.Join(t.TempDir(), "sizes.json")
 	m := New(f, file)
 	m.Measure(t.Context(), disk, now, true)
@@ -476,7 +476,7 @@ func TestAPlaceTakenAfterTheYesStays(t *testing.T) {
 // lsof ends with 1 for "nothing found" and for a failure. Only the first means no sockets.
 func TestLsofThatFailsIsNotNoSockets(t *testing.T) {
 	t.Setenv("MAB_NO_EXEC", "0")
-	t.Setenv("BRIGHT_NO_EXEC", "0")
+	t.Setenv("MABUCHII_NO_EXEC", "0")
 	dir := t.TempDir()
 	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
 	for script, want := range map[string]string{
@@ -552,14 +552,14 @@ func TestMetersAndTables(t *testing.T) {
 
 func TestNoExecEnv(t *testing.T) {
 	t.Setenv("MAB_NO_EXEC", "1")
-	t.Setenv("BRIGHT_NO_EXEC", "0")
+	t.Setenv("MABUCHII_NO_EXEC", "0")
 	if _, err := (Host{}).Run(t.Context(), []string{"echo", "hi"}); !errors.Is(err, errNoExec) {
 		t.Errorf("MAB_NO_EXEC=1 should block exec, got %v", err)
 	}
 	t.Setenv("MAB_NO_EXEC", "")
-	t.Setenv("BRIGHT_NO_EXEC", "1")
+	t.Setenv("MABUCHII_NO_EXEC", "1")
 	if _, err := (Host{}).Run(t.Context(), []string{"echo", "hi"}); !errors.Is(err, errNoExec) {
-		t.Errorf("BRIGHT_NO_EXEC=1 should block exec, got %v", err)
+		t.Errorf("MABUCHII_NO_EXEC=1 should block exec, got %v", err)
 	}
 }
 

@@ -27,7 +27,7 @@ func (m *Monitor) Plan(ctx context.Context, look Look, disk Disk, ask Ask) (Plan
 		plan, _, err := m.planPlace(ctx, look, disk, ask)
 		return plan, err
 	}
-	return Plan{}, fmt.Errorf("Bright cannot %q here", ask.Verb)
+	return Plan{}, fmt.Errorf("Mabuchii cannot %q here", ask.Verb)
 }
 
 func (m *Monitor) planProgram(ctx context.Context, look Look, ask Ask) (Plan, error) {
@@ -52,7 +52,7 @@ func (m *Monitor) planProgram(ctx context.Context, look Look, ask Ask) (Plan, er
 		return plan, errChanged
 	}
 	if row.Safety == SafetyKeep || !row.Offers(VerbStop) {
-		return plan, fmt.Errorf("Bright does not stop %s: %s", row.Name, lowerFirst(row.Reason))
+		return plan, fmt.Errorf("Mabuchii does not stop %s: %s", row.Name, lowerFirst(row.Reason))
 	}
 	if ask.Verb == VerbKill && (!nicely || !asked.Equal(p.Started)) {
 		return plan, fmt.Errorf("%s was not asked to stop yet: that comes first", row.Name)
@@ -95,7 +95,7 @@ func (m *Monitor) planPlace(ctx context.Context, look Look, disk Disk, ask Ask) 
 	var how clearing
 	t, err := m.tree(ctx, look)
 	if err != nil {
-		return plan, how, fmt.Errorf("Bright cannot see what is in use: %w", err)
+		return plan, how, fmt.Errorf("Mabuchii cannot see what is in use: %w", err)
 	}
 	m.mu.Lock()
 	m.dirsAt = time.Time{} // an old answer is not good enough to act on
@@ -155,7 +155,7 @@ func (m *Monitor) planPlace(ctx context.Context, look Look, disk Disk, ask Ask) 
 		}
 	}
 	if plan.Row.Safety == SafetyKeep || !plan.Row.Offers(ask.Verb) {
-		return plan, how, fmt.Errorf("Bright does not %s %s: %s", ask.Verb, plan.Row.Name, lowerFirst(plan.Row.Reason))
+		return plan, how, fmt.Errorf("Mabuchii does not %s %s: %s", ask.Verb, plan.Row.Name, lowerFirst(plan.Row.Reason))
 	}
 	if ask.Verb == VerbTrim {
 		if plan.Paths, plan.Bytes, err = m.dryRun(ctx, tool, id); err != nil {
@@ -166,7 +166,7 @@ func (m *Monitor) planPlace(ctx context.Context, look Look, disk Disk, ask Ask) 
 		}
 		for _, path := range plan.Paths {
 			if why := g.keepsPath(path); why != "" {
-				return plan, how, fmt.Errorf("Bright does not trim %s: %s", plan.Row.Name, lowerFirst(why))
+				return plan, how, fmt.Errorf("Mabuchii does not trim %s: %s", plan.Row.Name, lowerFirst(why))
 			}
 		}
 	}
@@ -432,7 +432,7 @@ func count(n int, noun string) string {
 
 func lowerFirst(s string) string {
 	if len(s) > 1 && s[1] >= 'a' && s[1] <= 'z' || strings.HasPrefix(s, "A ") || strings.HasPrefix(s, "It ") {
-		if !strings.HasPrefix(s, "Bright") {
+		if !strings.HasPrefix(s, "Mabuchii") {
 			return strings.ToLower(s[:1]) + s[1:]
 		}
 	}

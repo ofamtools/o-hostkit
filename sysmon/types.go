@@ -37,7 +37,7 @@ const (
 )
 
 // OwnSource is the source ID for places known directly by the host application.
-const OwnSource = "bright"
+const OwnSource = "mabuchii"
 
 // ToolRowPrefix starts the ID of a row describing a source tool itself.
 const ToolRowPrefix = "source:"
@@ -49,7 +49,7 @@ type Row struct {
 	Part     string    `json:"part,omitempty"`   // of a row that belongs to one part only
 	Name     string    `json:"name"`
 	Purpose  string    `json:"purpose,omitempty"`
-	Group    string    `json:"group,omitempty"` // pane, bright, leftover, app, system, tool or other
+	Group    string    `json:"group,omitempty"` // pane, mabuchii, leftover, app, system, tool or other
 	Belongs  string    `json:"belongs,omitempty"`
 	PaneID   string    `json:"paneId,omitempty"`
 	TaskID   string    `json:"taskId,omitempty"`

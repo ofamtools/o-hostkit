@@ -49,9 +49,9 @@ func TestWithDeterministicReturnsSnapshotWithoutStarting(t *testing.T) {
 }
 
 func TestSamplerSkipsBackgroundWhenNoExecSet(t *testing.T) {
-	for _, envKey := range []string{"BRIGHT_NO_EXEC", "MAB_NO_EXEC"} {
+	for _, envKey := range []string{"MABUCHII_NO_EXEC", "MAB_NO_EXEC"} {
 		t.Run(envKey, func(t *testing.T) {
-			t.Setenv("BRIGHT_NO_EXEC", "")
+			t.Setenv("MABUCHII_NO_EXEC", "")
 			t.Setenv("MAB_NO_EXEC", "")
 			t.Setenv(envKey, "1")
 			s := New(20 * time.Millisecond)
@@ -70,7 +70,7 @@ func TestSamplerSkipsBackgroundWhenNoExecSet(t *testing.T) {
 }
 
 func TestSamplerStartStopConcurrentReads(t *testing.T) {
-	t.Setenv("BRIGHT_NO_EXEC", "")
+	t.Setenv("MABUCHII_NO_EXEC", "")
 	t.Setenv("MAB_NO_EXEC", "")
 	s := New(50 * time.Millisecond)
 	updated := make(chan struct{}, 4)
@@ -147,19 +147,19 @@ func TestCPUTicksBusyPercentSince(t *testing.T) {
 	}
 }
 
-func TestParsePSProcessesSumsBrightAndDescendants(t *testing.T) {
+func TestParsePSProcessesSumsMabuchiiAndDescendants(t *testing.T) {
 	raw := `
-  100     1   12.0   20480 /Users/dev/bin/bright
+  100     1   12.0   20480 /Users/dev/bin/mabuchii
   200   100   24.0  102400 /bin/zsh
   201   200   36.0  204800 /usr/local/bin/claude
-  300     1    6.0   10240 /Users/dev/bin/bright
+  300     1    6.0   10240 /Users/dev/bin/mabuchii
   301   300   18.0   51200 /usr/bin/codex
   999     1  144.0  409600 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
   bad  line   here
 `
 	// 12 cores:
-	// Bright tree = 100 + 200 + 201 + 300 + 301 => CPU = 12+24+36+6+18 = 96 => 96/12 = 8%
-	// Bright RSS = (20480 + 102400 + 204800 + 10240 + 51200) * 1024 = 389120 * 1024
+	// Mabuchii tree = 100 + 200 + 201 + 300 + 301 => CPU = 12+24+36+6+18 = 96 => 96/12 = 8%
+	// Mabuchii RSS = (20480 + 102400 + 204800 + 10240 + 51200) * 1024 = 389120 * 1024
 	// Whole system = (96 + 144) / 12 = 240 / 12 = 20%
 	got, ok := ParsePSProcesses(raw, 100, 12)
 	if !ok {
@@ -181,7 +181,7 @@ func TestParsePSProcessesSumsBrightAndDescendants(t *testing.T) {
 }
 
 func TestParsePSProcessesMatchesDefaultAndCustomRootNames(t *testing.T) {
-	for _, bin := range []string{"bright", "mab", "mabu"} {
+	for _, bin := range []string{"mabuchii", "mab", "mabu"} {
 		t.Run(bin, func(t *testing.T) {
 			raw := "  300 1 12.0 10240 /Users/dev/bin/" + bin + "\n  301 300 18.0 51200 /usr/bin/codex\n  999 1 30.0 40960 /bin/other\n"
 			// selfPID=100 is not in the sample; daemon/other window must still be matched by name.

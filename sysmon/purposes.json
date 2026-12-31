@@ -84,5 +84,7 @@
   "codex": ["Codex agent"],
   "gemini": ["Gemini agent"],
   "omp": ["OMP agent"],
-  "bright": ["Bright"]
+  "mabuchii": ["Mabuchii"],
+  "mab": ["Mabuchii"],
+  "mabu": ["Mabuchii"]
 }

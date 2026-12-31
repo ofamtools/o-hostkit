@@ -33,7 +33,7 @@ const (
 	idleBelow = 1.0
 )
 
-func isBrightProgramName(name string) bool {
+func isMabuchiiProgramName(name string) bool {
 	return slices.Contains(sysstats.DefaultRootNames(), name)
 }
 
@@ -47,7 +47,7 @@ type tree struct {
 	services map[int]Service
 	opened   map[int]Opened    // of leftovers only
 	asked    map[int]time.Time // was asked to stop, with its start
-	windows  map[int]bool      // programs that a window of Bright runs in
+	windows  map[int]bool      // programs that a window of Mabuchii runs in
 	oldPanes bool              // the daemon does not say which programs its panes are
 }
 
@@ -80,7 +80,7 @@ func newTree(look Look, programs []Program, cores int, asked map[int]time.Time) 
 		}
 	}
 	for _, p := range programs {
-		if t.isBright(p) && !t.inPane(p.PID) {
+		if t.isMabuchii(p) && !t.inPane(p.PID) {
 			for up := p.PPID; up > 1 && !t.windows[up]; up = t.programs[up].PPID {
 				t.windows[up] = true
 			}
@@ -103,12 +103,12 @@ func (t *tree) inPane(pid int) bool {
 	return false
 }
 
-// isBright is true for the owner's Bright, not for a copy that somebody tries out.
-func (t *tree) isBright(p Program) bool {
+// isMabuchii is true for the owner's Mabuchii, not for a copy that somebody tries out.
+func (t *tree) isMabuchii(p Program) bool {
 	if p.PID == t.look.Self || p.PID == t.look.Daemon {
 		return true
 	}
-	return t.mine(p) && isBrightProgramName(programName(p)) && inside(executable(p), t.look.TempPaths) == ""
+	return t.mine(p) && isMabuchiiProgramName(programName(p)) && inside(executable(p), t.look.TempPaths) == ""
 }
 
 func (t *tree) mine(p Program) bool { return p.UID == t.look.UID }
@@ -123,7 +123,7 @@ func (t *tree) top(p Program) bool {
 	if _, pane := t.panes[p.PID]; pane || t.orphan(p) {
 		return true
 	}
-	return p.PID == t.look.Daemon || t.isBright(p) && !t.inPane(p.PID)
+	return p.PID == t.look.Daemon || t.isMabuchii(p) && !t.inPane(p.PID)
 }
 
 func (t *tree) program(pid int) (Program, bool) {
@@ -202,7 +202,7 @@ func (t *tree) maybeLeft() []int {
 		}
 	}
 	for _, p := range t.programs {
-		if p.PID > 1 && t.orphan(p) && t.mine(p) && !t.isBright(p) && t.panes[p.PID].ID == "" && appName(executable(p)) == "" && inside(executable(p), t.look.SystemPaths) == "" {
+		if p.PID > 1 && t.orphan(p) && t.mine(p) && !t.isMabuchii(p) && t.panes[p.PID].ID == "" && appName(executable(p)) == "" && inside(executable(p), t.look.SystemPaths) == "" {
 			add(p.PID)
 		}
 	}
@@ -274,8 +274,8 @@ func (t *tree) owner(p Program, exe string) belongs {
 		return belongs{group: "pane", text: text, pane: pane}
 	}
 	switch app := appName(exe); {
-	case t.isBright(p):
-		return belongs{group: "bright", text: "Bright"}
+	case t.isMabuchii(p):
+		return belongs{group: "mabuchii", text: "Mabuchii"}
 	case !t.mine(p) || inside(exe, t.look.SystemPaths) != "" || p.PID <= 1:
 		return belongs{group: "system", text: "the system"}
 	case app != "":
@@ -318,8 +318,8 @@ func (t *tree) atWork(p Pane) bool { return p.Working || len(t.children[p.PID]) 
 
 // doubt is why somebody may still need a leftover, or "".
 func (t *tree) doubt(p Program) string {
-	if isBrightProgramName(programName(p)) {
-		return "It is a copy of Bright that somebody tries out, and it can have panes"
+	if isMabuchiiProgramName(programName(p)) {
+		return "It is a copy of Mabuchii that somebody tries out, and it can have panes"
 	}
 	if age := t.look.Now.Sub(p.Started); age < t.look.LeftoverAge {
 		return "It started only " + ago(age) + " ago, so an agent may still use it"
@@ -330,7 +330,7 @@ func (t *tree) doubt(p Program) string {
 		busy += t.programs[pid].CPU
 		o, known := t.opened[pid]
 		if !known {
-			return "Bright cannot see what it has open"
+			return "Mabuchii cannot see what it has open"
 		}
 		if len(o.Ports) > 0 {
 			return "It has " + o.Ports[0] + " open, so something may use it"
@@ -342,7 +342,7 @@ func (t *tree) doubt(p Program) string {
 			return "An agent runs in it, and it may wait for you"
 		}
 		if len(t.look.Waits) == 0 {
-			return "Bright does not know which programs wait on purpose"
+			return "Mabuchii does not know which programs wait on purpose"
 		}
 		if t.waits(t.programs[pid]) {
 			return programName(t.programs[pid]) + " runs in it, which can wait on purpose"
@@ -371,13 +371,13 @@ func (t *tree) judge(p Program, exe string, of belongs) (safety, reason, loses s
 	careful := func(why, loses string) (string, string, string) { return SafetyCareful, why, loses }
 	switch {
 	case p.PID == t.look.Daemon:
-		return keep("Bright's daemon: every pane runs in it")
+		return keep("Mabuchii's daemon: every pane runs in it")
 	case p.PID <= 1 || !t.mine(p):
 		return keep("It runs for the system or for another user")
-	case p.PID == t.look.Self || t.isBright(p) && of.group == "bright":
-		return keep("It is a window of Bright, or works for one")
+	case p.PID == t.look.Self || t.isMabuchii(p) && of.group == "mabuchii":
+		return keep("It is a window of Mabuchii, or works for one")
 	case t.windows[p.PID] && of.group != "pane":
-		return keep("A window of Bright runs in it")
+		return keep("A window of Mabuchii runs in it")
 	case of.group != "pane" && inside(exe, t.look.SystemPaths) != "":
 		return keep("It is a part of the system")
 	}
@@ -387,11 +387,11 @@ func (t *tree) judge(p Program, exe string, of belongs) (safety, reason, loses s
 	switch of.group {
 	case "pane":
 		return t.judgePane(p, of)
-	case "bright":
+	case "mabuchii":
 		if t.oldPanes {
 			return keep("It may be a pane at work: the daemon does not say which program is which pane")
 		}
-		return careful("Bright's daemon started it", "A job or a check of Bright stops halfway.")
+		return careful("Mabuchii's daemon started it", "A job or a check of Mabuchii stops halfway.")
 	case "app":
 		if t.top(p) {
 			return careful("An open app: it may ask to save, or lose what is not saved", "What is not saved in "+of.text+" can be lost.")
@@ -403,7 +403,7 @@ func (t *tree) judge(p Program, exe string, of belongs) (safety, reason, loses s
 		}
 		return careful(of.doubt, "What it works on stops halfway.")
 	}
-	return careful("Bright does not know who needs it", "What it works on stops halfway.")
+	return careful("Mabuchii does not know who needs it", "What it works on stops halfway.")
 }
 
 // judgePane keeps the pane and its agents while it is at work. What they started is careful.

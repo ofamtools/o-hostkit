@@ -37,7 +37,7 @@ func extractSpeech(ctx context.Context, source string) (string, func(), error) {
 	if err != nil {
 		return "", func() {}, errors.New("ffmpeg is needed to read the sound of " + filepath.Base(source) + " (install it with `brew install ffmpeg`)")
 	}
-	dir, err := os.MkdirTemp("", "bright-speech-*")
+	dir, err := os.MkdirTemp("", "mabuchii-speech-*")
 	if err != nil {
 		return "", func() {}, err
 	}

@@ -104,7 +104,7 @@ func (t Tool) row() Row {
 	case !t.Record:
 		r.Belongs, r.Reason = allowed, "You said yes to its commands on "+since+", but its record is gone. The yes would count again for the same record"
 	case t.Own:
-		r.Belongs, r.Reason = allowed, "Your yes of "+since+" was for other commands. The ones it has now came with Bright and need none"
+		r.Belongs, r.Reason = allowed, "Your yes of "+since+" was for other commands. The ones it has now came with Mabuchii and need none"
 	case t.Allowed():
 		r.Belongs, r.Reason = allowed, "You said yes to its commands on "+since+", so they run. Freeing and trimming still ask"
 	case t.Said:
@@ -147,12 +147,12 @@ func place(file string) string {
 
 // Plan is the question that gives a yes, or takes it back.
 func (t Tool) Plan(verb string) (Plan, error) {
-	about, first, last := t.Now, "Bright will run these commands, as you, without a shell:\n", "Freeing and trimming still ask each time. When something in this record or a program file changes, Bright asks again. Bright does not notice when the content of a script changes."
+	about, first, last := t.Now, "Mabuchii will run these commands, as you, without a shell:\n", "Freeing and trimming still ask each time. When something in this record or a program file changes, Mabuchii asks again. Mabuchii does not notice when the content of a script changes."
 	switch {
 	case verb == VerbRevoke && !t.Said:
 		return Plan{}, fmt.Errorf("you did not say yes to %s, so there is nothing to take back", t.Now.Title)
 	case verb == VerbRevoke:
-		about, first, last = t.Yes, "Bright will not run these commands any more:\n", "Its rows go away. Its record stays, and Bright asks before it runs anything of it again."
+		about, first, last = t.Yes, "Mabuchii will not run these commands any more:\n", "Its rows go away. Its record stays, and Mabuchii asks before it runs anything of it again."
 	case !t.Record:
 		return Plan{}, fmt.Errorf("there is no tool %q", t.ID)
 	case t.Own || t.Allowed():

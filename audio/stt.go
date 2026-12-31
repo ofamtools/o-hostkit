@@ -212,7 +212,7 @@ func transcribeWhisperCLI(ctx context.Context, bin, modelPath string, cfg Dictat
 }
 
 func transcribeWhisperPython(ctx context.Context, bin string, cfg DictationConfig, wavPath string) (string, error) {
-	tmpDir, err := os.MkdirTemp("", "bright-whisper-*")
+	tmpDir, err := os.MkdirTemp("", "mabuchii-whisper-*")
 	if err != nil {
 		return "", err
 	}
@@ -247,7 +247,7 @@ func transcribeWhisperPython(ctx context.Context, bin string, cfg DictationConfi
 }
 
 func transcribeMLXWhisper(ctx context.Context, bin string, cfg DictationConfig, wavPath string) (string, error) {
-	tmpDir, err := os.MkdirTemp("", "bright-mlx-whisper-*")
+	tmpDir, err := os.MkdirTemp("", "mabuchii-mlx-whisper-*")
 	if err != nil {
 		return "", err
 	}

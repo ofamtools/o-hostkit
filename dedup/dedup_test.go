@@ -46,8 +46,8 @@ func TestMatchGlob(t *testing.T) {
 		pattern, target string
 		want            bool
 	}{
-		{"**/.local/share/bright/runs/**", "/Users/me/.local/share/bright/runs/run-1/manifest.json", true},
-		{"**/.cache/bright-release/**", "/Users/me/.cache/bright-release/programs/bright-v1", true},
+		{"**/.local/share/mabuchii/runs/**", "/Users/me/.local/share/mabuchii/runs/run-1/manifest.json", true},
+		{"**/.cache/mabuchii-release/**", "/Users/me/.cache/mabuchii-release/programs/mabuchii-v1", true},
 		{"/private/tmp/**", "/private/tmp/scratch/out.md", true},
 		{"/private/tmp/**", "/tmp/server.md", false},
 		{"*.log", "/var/log/app.log", true},
@@ -66,7 +66,7 @@ func TestIgnoreMatcherHashRegexGlobAndScope(t *testing.T) {
 	m := NewIgnoreMatcher([]Rule{
 		{ID: "r1", Title: "By Hash", MatchKind: MatchKindHash, Pattern: strings.ToUpper(hash), Enabled: true},
 		{ID: "r2", Title: "By Regex", MatchKind: MatchKindRegex, Pattern: `manifest\.json$`, TargetKind: "document", ProjectID: "proj-a", Enabled: true},
-		{ID: "r3", Title: "By Glob", MatchKind: MatchKindGlob, Pattern: "**/.local/share/bright/runs/**", Enabled: true},
+		{ID: "r3", Title: "By Glob", MatchKind: MatchKindGlob, Pattern: "**/.local/share/mabuchii/runs/**", Enabled: true},
 		{ID: "r4", Title: "Disabled", MatchKind: MatchKindGlob, Pattern: "**/disabled/**", Enabled: false},
 	})
 	if m.Len() != 3 {
@@ -84,7 +84,7 @@ func TestIgnoreMatcherHashRegexGlobAndScope(t *testing.T) {
 	if _, ok := m.Match("link", "", map[string]any{"url": "https://x/manifest.json"}, "proj-a"); ok {
 		t.Fatal("regex rule restricted to targetKind=document should not match link")
 	}
-	if r, ok := m.Match("document", "", map[string]any{"path": "/Users/me/.local/share/bright/runs/r9/out.md"}); !ok || r.ID != "r3" {
+	if r, ok := m.Match("document", "", map[string]any{"path": "/Users/me/.local/share/mabuchii/runs/r9/out.md"}); !ok || r.ID != "r3" {
 		t.Fatalf("glob match = (%+v, %v), want r3", r, ok)
 	}
 	if _, ok := m.Match("document", "", map[string]any{"path": "/a/disabled/x.md"}); ok {

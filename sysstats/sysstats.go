@@ -1,4 +1,4 @@
-// Package sysstats samples host and Bright-process-tree CPU, RAM, and disk
+// Package sysstats samples host and Mabuchii-process-tree CPU, RAM, and disk
 // statistics in a lightweight, encapsulated background sampler.
 package sysstats
 
@@ -19,7 +19,7 @@ import (
 // DefaultInterval is the default background polling cadence for Sampler.
 const DefaultInterval = 3 * time.Second
 
-var defaultRootNames = []string{"bright", "mab", "mabu"}
+var defaultRootNames = []string{"mabuchii", "mab", "mabu"}
 
 // DefaultRootNames returns a copy of the default app root process names
 // matched when measuring the app process tree.
@@ -28,7 +28,7 @@ func DefaultRootNames() []string {
 }
 
 func noExecDisabled() bool {
-	return os.Getenv("BRIGHT_NO_EXEC") == "1" || os.Getenv("MAB_NO_EXEC") == "1"
+	return os.Getenv("MABUCHII_NO_EXEC") == "1" || os.Getenv("MAB_NO_EXEC") == "1"
 }
 
 const (
@@ -36,16 +36,16 @@ const (
 	psCommandTimeout = time.Second
 )
 
-// Snapshot is an immutable point-in-time reading of Bright's resource footprint
+// Snapshot is an immutable point-in-time reading of Mabuchii's resource footprint
 // alongside whole-machine CPU, memory, and disk utilization.
 type Snapshot struct {
 	HasCPU    bool
-	AppCPUPct float64 // Bright process + child processes as % of total host CPU capacity (0..100)
+	AppCPUPct float64 // Mabuchii process + child processes as % of total host CPU capacity (0..100)
 	SysCPUPct float64 // Whole computer % of total host CPU capacity (0..100)
 	CPUCores  int
 
 	HasRAM        bool
-	AppRAMPct     float64 // Bright + child processes RSS as % of total host RAM (0..100)
+	AppRAMPct     float64 // Mabuchii + child processes RSS as % of total host RAM (0..100)
 	SysRAMPct     float64 // Whole computer used RAM as % of total host RAM (0..100)
 	RAMTotalBytes uint64
 	AppRAMBytes   uint64
@@ -76,7 +76,7 @@ func (t CPUTicks) BusyPercentSince(prior CPUTicks) float64 {
 	return ClampPct(busy / float64(t.Total-prior.Total) * 100)
 }
 
-// ProcessTreeStats aggregates Bright process + descendant usage from a ps snapshot.
+// ProcessTreeStats aggregates Mabuchii process + descendant usage from a ps snapshot.
 type ProcessTreeStats struct {
 	AppCPUPct   float64
 	AppRAMBytes uint64
@@ -85,7 +85,7 @@ type ProcessTreeStats struct {
 	HasSys      bool
 }
 
-// Sampler polls system and Bright-tree statistics on a single background
+// Sampler polls system and Mabuchii-tree statistics on a single background
 // goroutine and exposes lock-free snapshots. Strictly encapsulated: zero
 // exported fields and zero struct embedding.
 type Sampler struct {
@@ -131,7 +131,7 @@ func WithDeterministic(snap Snapshot) *Sampler {
 }
 
 // SetRootNames configures the executable base names treated as roots of the
-// app process tree (for example "bright", "mab", "mabu"). Passing no non-empty
+// app process tree (for example "mabuchii", "mab", "mabu"). Passing no non-empty
 // names resets to DefaultRootNames.
 func (s *Sampler) SetRootNames(names ...string) {
 	if s == nil {
@@ -180,7 +180,7 @@ func (s *Sampler) Snapshot() Snapshot {
 }
 
 // Start begins background sampling in a single goroutine. It is idempotent and
-// skips background work when deterministic or when BRIGHT_NO_EXEC=1 or MAB_NO_EXEC=1.
+// skips background work when deterministic or when MABUCHII_NO_EXEC=1 or MAB_NO_EXEC=1.
 func (s *Sampler) Start() {
 	if s == nil {
 		return

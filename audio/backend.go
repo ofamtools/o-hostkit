@@ -286,7 +286,7 @@ func (s *Service) StartRecording(ctx context.Context, device string) (wavPath st
 	}()
 
 	if dir == "" {
-		dir = filepath.Join(os.TempDir(), "bright-dictations")
+		dir = filepath.Join(os.TempDir(), "mabuchii-dictations")
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", time.Time{}, err

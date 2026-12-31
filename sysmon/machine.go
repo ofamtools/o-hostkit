@@ -60,13 +60,13 @@ type Machine interface {
 // Host is the local computer.
 type Host struct{}
 
-var errNoExec = errors.New("programs are not looked at while BRIGHT_NO_EXEC is set")
+var errNoExec = errors.New("programs are not looked at while MABUCHII_NO_EXEC or MAB_NO_EXEC is set")
 
 func noExecDisabled() bool {
 	if v := strings.TrimSpace(os.Getenv("MAB_NO_EXEC")); v != "" {
 		return v == "1"
 	}
-	return strings.TrimSpace(os.Getenv("BRIGHT_NO_EXEC")) == "1"
+	return strings.TrimSpace(os.Getenv("MABUCHII_NO_EXEC")) == "1"
 }
 
 func (Host) Programs(ctx context.Context) ([]Program, error) {
