@@ -12,6 +12,7 @@ func TestEncapsulation(t *testing.T) {
 		"rpcpipe/pipe.go":      {"Pipe"},
 		"audio/backend.go":     {"Recorder"},
 		"dedup/dedup.go":       {"IgnoreMatcher"},
+		"sysmon/monitor.go":    {"Monitor"},
 	}
 	v1, err := archtest.CheckStatefulStructs(".", registry)
 	if err != nil {

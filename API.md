@@ -311,6 +311,371 @@ type Report struct {
 - `func (r Report) Lines() []string` — Lines is the report in plain words. Shortcuts that are in place are only counted.
 
 
+## `ofam.dev/o-hostkit/sysmon` (`package sysmon`)
+
+Package sysmon says what uses the processor, the memory and the disk, and how safe it is to stop a program or to free a place.
+
+### Constants
+```go
+const (
+	PartCPU		= "cpu"
+	PartMemory	= "memory"
+	PartDisk	= "disk"
+)
+const (
+	SafetySafe	= "safe"	// it is made again by itself, or nobody uses it
+	SafetyCareful	= "careful"	// something is lost or slower, or not sure
+	SafetyKeep	= "keep"	// never offered
+)
+const (
+	VerbStop	= "stop"
+	VerbKill	= "kill"
+	VerbFree	= "free"
+	VerbTrim	= "trim"
+	VerbAllow	= "allow"
+	VerbRevoke	= "revoke"
+)
+const AlwaysKept = "/Volumes/yaba"
+const OwnSource = "bright"
+const ToolRowPrefix = "source:"
+```
+
+### Functions
+- `func Folders(text string) []string` — Folders reads a setting with one folder after the other, separated by commas. It knows ~ and $TMPDIR, and adds where a link leads to: /tmp is /private/tmp on macOS.
+- `func FormatPercent(v float64) string` — FormatPercent formats a percentage with one decimal place below 10%.
+- `func FormatSize(b uint64) string` — FormatSize formats a byte count in three or four characters: 512M, 36G, 1.5T.
+- `func KeptFolders(text string) ([]string, error)` — KeptFolders reads the setting with the folders to keep. One that cannot be understood is an error: it may be the one that matters.
+
+### Types
+#### `type Ask`
+Ask names what to stop, free, trim, allow, or revoke, by the facts that the caller saw.
+```go
+type Ask struct {
+	Verb	string		`json:"verb"`
+	Row	string		`json:"row,omitempty"`
+	PID	int		`json:"pid,omitempty"`
+	Started	time.Time	`json:"started,omitzero"`
+}
+```
+
+#### `type Command`
+Command is one command of a source, as the owner reads it.
+```go
+type Command struct {
+	When	string	`json:"when"`
+	Text	string	`json:"text"`
+	File	string	`json:"file,omitempty"`
+}
+```
+
+#### `type Consent`
+Consent is the owner's yes to the commands of a source. It keeps them as they were shown.
+```go
+type Consent struct {
+	Title		string		`json:"title"`
+	Part		string		`json:"part"`
+	Print		string		`json:"print"`
+	Commands	[]Command	`json:"commands"`
+	Since		time.Time	`json:"since"`
+}
+```
+- `func NewConsent(src Source, now time.Time) Consent` — NewConsent is what a yes to the source would say now.
+- `func (c Consent) Same(o Consent) bool` — Same reports whether both are a yes to the same commands and the same program files.
+
+#### `type Disk`
+Disk is what adds rows about places: the tools, and what the host app knows by itself.
+```go
+type Disk struct {
+	Sources	[]Source
+	Tools	[]Tool
+	Places	[]Place
+	Data	[]string
+}
+```
+
+#### `type Done`
+Done reports the outcome of carrying out an agreed Plan.
+```go
+type Done struct {
+	Text	string	`json:"text"`
+	Freed	uint64	`json:"freed"`
+	Again	*Ask	`json:"again,omitempty"`
+	Failed	bool	`json:"failed,omitempty"`
+}
+```
+
+#### `type Host`
+Host is the local computer.
+```go
+type Host struct {
+}
+```
+- `func (Host) Dirs(ctx context.Context) (map[int]string, error)`
+- `func (Host) Opened(ctx context.Context, pids []int) (map[int]Opened, error)` — Opened asks lsof, which macOS has and Linux often has. Without it nothing is known.
+- `func (Host) Programs(ctx context.Context) ([]Program, error)`
+- `func (Host) Real(path string) (string, error)`
+- `func (Host) Run(ctx context.Context, command []string) ([]byte, error)`
+- `func (Host) Signal(pid int, force bool) error`
+- `func (Host) Size(ctx context.Context, path string) (Usage, error)` — Size adds up the blocks on the disk, as du does. It follows no link and stays on one disk.
+
+#### `type List`
+List is the CLI and agent listing of the biggest rows per part.
+```go
+type List struct {
+	View
+	Parts	map[string][]Row	`json:"parts"`
+}
+```
+- `func (l List) Table() string` — Table formats the rows of each part as lines of text.
+
+#### `type Look`
+Look is what the host application knows and what its settings say, at one moment.
+```go
+type Look struct {
+	Now		time.Time
+	Self		int
+	Daemon		int
+	UID		int
+	Panes		[]Pane
+	Services	[]Service
+	Agents		[]string
+
+	KeepPaths	[]string
+	KeepProblem	string
+	Waits		[]string
+	SystemPaths	[]string
+	TempPaths	[]string
+	Quiet		time.Duration
+	LeftoverAge	time.Duration
+	StopWait	time.Duration
+
+	HideSecrets	func(string) string
+}
+```
+
+#### `type Machine`
+Machine is the computer. Tests use one that is made up.
+```go
+type Machine interface {
+	Programs(ctx context.Context) ([]Program, error)
+	// Opened looks at a few programs. One that it could not look at is missing in the answer.
+	Opened(ctx context.Context, pids []int) (map[int]Opened, error)
+	// Dirs is the folder that each program works in.
+	Dirs(ctx context.Context) (map[int]string, error)
+	Signal(pid int, force bool) error
+	// Run runs a command without a shell and without input, and returns what it printed.
+	Run(ctx context.Context, command []string) ([]byte, error)
+	Size(ctx context.Context, path string) (Usage, error)
+	// Real is where a path leads to when every link in it is followed.
+	Real(path string) (string, error)
+}
+```
+
+#### `type Meter`
+Meter is one part of the computer as a percentage and summary note.
+```go
+type Meter struct {
+	Part	string	`json:"part"`
+	Name	string	`json:"name"`
+	Percent	float64	`json:"percent"`
+	Note	string	`json:"note"`
+	Known	bool	`json:"known"`
+	Level	string	`json:"level,omitempty"`
+}
+```
+- `func Meters(s sysstats.Snapshot, warn, high int) []Meter` — Meters turns a sysstats snapshot into the three CPU, Memory, and Disk meters using the default application label ("Mabuchii").
+- `func MetersFor(s sysstats.Snapshot, appName string, warn, high int) []Meter` — MetersFor turns a sysstats snapshot into the three CPU, Memory, and Disk meters with a custom application label for the CPU note.
+
+#### `type Monitor`
+Monitor measures the computer. The sizes on the disk are kept in one small file, because measuring them takes long; everything else is measured again each time.
+```go
+type Monitor struct {
+	// contains filtered or unexported fields
+}
+```
+- `func New(machine Machine, file string) *Monitor` — New is a monitor that keeps the measured sizes in file, or nowhere when it is empty.
+- `func (m *Monitor) Do(ctx context.Context, look Look, disk Disk, agreed Plan) (Done, error)` — Do carries out a plan that the person agreed to. It makes the plan again first, and does nothing when that is not the same.
+- `func (m *Monitor) Due(disk Disk, now time.Time) bool` — Due reports whether some sizes are old enough to measure them again.
+- `func (m *Monitor) Measure(ctx context.Context, disk Disk, now time.Time, force bool)` — Measure asks every tool for its rows and sizes. It takes as long as the tools do, so it belongs in the background. Without force it asks only for what is old.
+- `func (m *Monitor) Plan(ctx context.Context, look Look, disk Disk, ask Ask) (Plan, error)` — Plan measures one thing again and says exactly what an action would do. It changes nothing.
+- `func (m *Monitor) View(ctx context.Context, look Look, disk Disk) View` — View is everything as it is now, with the last known sizes.
+
+#### `type Opened`
+Opened is what a program has open that says if somebody needs it.
+```go
+type Opened struct {
+	Dir	string
+	Ports	[]string
+}
+```
+
+#### `type Pane`
+Pane is a running pane. PID is 0 when the daemon is too old to say.
+```go
+type Pane struct {
+	ID, Title, Agent, TaskID, Task	string
+	PID				int
+	Working				bool
+}
+```
+
+#### `type Place`
+Place is a folder or file on the disk that the host app knows by itself.
+```go
+type Place struct {
+	ID, Name, Purpose	string
+	Paths			[]string
+	Keep			string
+	Rebuild			string
+	Careful			string
+	Loses			string
+
+	Clear	func(context.Context) error
+}
+```
+
+#### `type Plan`
+Plan is one planned action with everything that its confirmation prompt has to say.
+```go
+type Plan struct {
+	Ask	Ask		`json:"ask"`
+	Row	Row		`json:"row"`
+	Paths	[]string	`json:"paths,omitempty"`
+	Real	[]string	`json:"-"`
+	Bytes	uint64		`json:"bytes"`
+	Exe	string		`json:"-"`
+	Command	string		`json:"command,omitempty"`
+	Head	string		`json:"head"`
+	Text	string		`json:"text"`
+	Title	string		`json:"title,omitempty"`
+}
+```
+
+#### `type Program`
+Program is one running program.
+```go
+type Program struct {
+	PID, PPID, UID	int
+	CPU		float64
+	RSS		uint64
+	Started		time.Time
+	Terminal	bool
+	Command		string
+	Args		string
+}
+```
+
+#### `type Row`
+Row is a running program with its children, or a place on disk.
+```go
+type Row struct {
+	ID		string		`json:"id"`
+	Source		string		`json:"source,omitempty"`
+	Part		string		`json:"part,omitempty"`
+	Name		string		`json:"name"`
+	Purpose		string		`json:"purpose,omitempty"`
+	Group		string		`json:"group,omitempty"`
+	Belongs		string		`json:"belongs,omitempty"`
+	PaneID		string		`json:"paneId,omitempty"`
+	TaskID		string		`json:"taskId,omitempty"`
+	PID		int		`json:"pid,omitempty"`
+	Started		time.Time	`json:"started,omitzero"`
+	CPU		float64		`json:"cpuPercent"`
+	Bytes		uint64		`json:"bytes"`
+	OwnBytes	uint64		`json:"ownBytes,omitempty"`
+	Paths		[]string	`json:"paths,omitempty"`
+	Used		time.Time	`json:"lastUsed,omitzero"`
+	Measured	time.Time	`json:"measuredAt,omitzero"`
+
+	Safety	string		`json:"safety"`
+	Reason	string		`json:"reason"`
+	Loses	string		`json:"loses,omitempty"`
+	Verbs	[]string	`json:"verbs,omitempty"`
+
+	Children	[]Row	`json:"children,omitempty"`
+}
+```
+- `func FindRow(rows []Row, match func(Row) bool) (Row, bool)` — FindRow looks for a row and in the rows below it.
+- `func SortRows(rows []Row, part string) []Row` — SortRows puts the biggest user of a part first, at every depth. It returns new slices.
+- `func (r Row) Count() int` — Count is the number of rows below r.
+- `func (r Row) In(part string) bool` — In reports whether the row belongs in the list of a part. A program is in two of them.
+- `func (r Row) Offers(verb string) bool` — Offers reports whether a verb is offered for the row.
+
+#### `type Service`
+Service is a program that the host application was told about.
+```go
+type Service struct {
+	Title	string
+	PID	int
+	Port	string
+}
+```
+
+#### `type Source`
+Source is an external command-backed tool that adds rows to a part of the system view. A command is a list of words; {id} in a word is replaced with the row's ID.
+```go
+type Source struct {
+	ID, Title, Part	string
+	Enabled		bool
+	Every, Timeout	time.Duration
+
+	List	[]string
+	One	[]string
+	Rows	string
+	Fields	map[string]string
+
+	Free		[]string
+	Plan		[]string
+	PlanFields	map[string]string
+	Trim		[]string
+
+	Busy	map[string][]string
+	CareIf	string
+}
+```
+- `func ParseSource(id, title string, enabled bool, props map[string]any) Source` — ParseSource builds a Source from a generic property map.
+- `func (s Source) Fingerprint() string` — Fingerprint changes with everything that decides what runs and how its answer is read.
+
+#### `type Tool`
+Tool is a source whose commands need the owner's yes. Every yes has one, also a yes that is not used now, so that the System page shows them all.
+```go
+type Tool struct {
+	ID	string
+	Now	Consent
+	Yes	Consent
+	Said	bool
+	Record	bool
+	Own	bool
+	Off	bool
+}
+```
+- `func (t Tool) Allowed() bool` — Allowed reports whether the yes is for what the record says now.
+- `func (t Tool) Plan(verb string) (Plan, error)` — Plan is the question that gives a yes, or takes it back.
+
+#### `type Usage`
+Usage is the room that a folder takes, and when something in it last changed.
+```go
+type Usage struct {
+	Bytes	uint64
+	Changed	time.Time
+}
+```
+
+#### `type View`
+View is a point-in-time snapshot of meters, rows, and measurement problems.
+```go
+type View struct {
+	Meters		[]Meter		`json:"meters,omitempty"`
+	Rows		[]Row		`json:"rows"`
+	Problems	[]string	`json:"problems,omitempty"`
+	Sizing		bool		`json:"sizing,omitempty"`
+	At		time.Time	`json:"at,omitzero"`
+}
+```
+- `func (v View) Of(part string) []Row` — Of lists the rows of a part, the biggest first.
+- `func (v View) Table() string` — Table shows the three meters as text.
+
+
 ## `ofam.dev/o-hostkit/sysstats` (`package sysstats`)
 
 Package sysstats samples host and Bright-process-tree CPU, RAM, and disk statistics in a lightweight, encapsulated background sampler.
