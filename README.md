@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  Cross-platform host telemetry, process-tree monitoring, zero-CGO OS audio and dictation, Unix-socket RPC pipes, content deduplication, and non-destructive symlink shortcuts for Go.
+  Cross-platform host telemetry, process-tree monitoring, zero-CGO OS audio and dictation, Unix-socket RPC pipes, content deduplication, non-destructive symlink shortcuts, and terminal reserved-key detection for Go.
 </p>
 
 Module `ofam.dev/o-hostkit` · requires Go 1.26 or newer · see [API.md](API.md) for the complete agent-readable API reference.
@@ -33,6 +33,7 @@ go get ofam.dev/o-hostkit@latest
 | `rpcpipe` | `ofam.dev/o-hostkit/rpcpipe` | Serialized Unix-socket JSON-line RPC `Pipe` with per-call deadlines and cooldown-guarded reconnect |
 | `dedup` | `ofam.dev/o-hostkit/dedup` | Content SHA-256 hashing (`ComputeContentHash`), double-star `MatchGlob`, and compiled `IgnoreMatcher` rules |
 | `shortcuts` | `ofam.dev/o-hostkit/shortcuts` | Non-destructive symlink planner and creator (`Look`, `Make`) from plain `Link` path pairs |
+| `termkeys` | `ofam.dev/o-hostkit/termkeys` | Data-driven + dynamically-probing terminal/OS reserved `super+` keybinding catalog, parsers (`ghostty`, `rex`, `kitty`), and non-blocking warning helpers |
 
 ## Architecture
 
@@ -45,6 +46,7 @@ flowchart LR
   HostApp --> RPCPipe["rpcpipe (Unix JSON-Line IPC)"]
   HostApp --> Dedup["dedup (SHA-256 & IgnoreMatcher)"]
   HostApp --> Shortcuts["shortcuts (Non-Destructive Symlinks)"]
+  HostApp --> TermKeys["termkeys (Reserved Terminal Keys)"]
 
   SysMon --> SysStats
   Meters --> SysStats

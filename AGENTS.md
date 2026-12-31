@@ -4,13 +4,14 @@ Module: `ofam.dev/o-hostkit` (Go 1.26+)
 
 ## 1. What This Package Owns (vs `mabuchii` & Sibling `o-*` Libraries)
 
-`o-hostkit` owns cross-platform host telemetry, process-tree/disk monitoring, zero-CGO OS audio & dictation, Unix-socket RPC pipes, content deduplication, and non-destructive symlink helpers across its 7 packages:
+`o-hostkit` owns cross-platform host telemetry, process-tree/disk monitoring, zero-CGO OS audio & dictation, Unix-socket RPC pipes, content deduplication, non-destructive symlink helpers, and terminal reserved-key detection across its 8 packages:
 - `ofam.dev/o-hostkit/sysstats` & `ofam.dev/o-hostkit/sysstats/meters` — Lock-free macOS/Linux CPU/RAM/disk `Sampler` and width-aware bottom-bar `Meter` formatters
 - `ofam.dev/o-hostkit/sysmon` — Process-tree, leftover-process, disk-source, consent, and safe stop/free/trim `Monitor`
 - `ofam.dev/o-hostkit/audio` — Zero-CGO OS audio devices, volume/mute, Now Playing media control, mic `Recorder`, and speech-to-text `Service`
 - `ofam.dev/o-hostkit/rpcpipe` — Serialized Unix-socket JSON-line RPC `Pipe` with deadlines and cooldown-guarded reconnect
 - `ofam.dev/o-hostkit/dedup` — Content SHA-256 hashing, double-star glob matching, and compiled `IgnoreMatcher`
 - `ofam.dev/o-hostkit/shortcuts` — Non-destructive symlink planner and creator (`Look`, `Make`)
+- `ofam.dev/o-hostkit/termkeys` — Data-driven + dynamically-probing terminal/OS reserved `super+` keybinding catalog, parsers (`ghostty`, `rex`, `kitty`), and non-blocking warning helpers
 
 **Dependency & ownership boundaries:**
 - Keep dependencies minimal (`github.com/mattn/go-runewidth` for meter widths, `ofam.dev/o-archtest` for architecture tests; zero CGO).

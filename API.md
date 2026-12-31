@@ -797,3 +797,61 @@ type Meter struct {
 - `func (m Meter) Severity() float64` — Severity is the percentage that decides on the color.
 - `func (m Meter) Value() string` — Value is what was measured, in words.
 
+
+## `ofam.dev/o-hostkit/termkeys` (`package termkeys`)
+
+Package termkeys identifies terminal- and OS-reserved super+ keybindings through an embedded data catalog and optional live terminal probes so applications can warn users withou...
+
+### Constants
+```go
+const DefaultProbeTimeout = 2 * time.Second
+```
+
+### Functions
+- `func DetectTerminal(getenv func(string) string) string` — DetectTerminal identifies the active terminal emulator from environment variables using the detection rules in reserved.json. Returns "" if unknown.
+- `func KnownTerminals() []string` — KnownTerminals returns the sorted list of terminal profiles in the embedded catalog.
+- `func NormalizeKey(raw string) string` — NormalizeKey canonicalizes a key chord to o-tui/key syntax with modifiers in ctrl+alt+super+shift+ order, translating cmd+/command+/meta+ to super+ and normalizing common termin...
+- `func Reserved(ctx context.Context, opts Options) map[string]Reservation` — Reserved returns the active terminal's reserved super+ keys merged with the macOS baseline when running on darwin or inspecting a macOS terminal profile.
+- `func ReservedForAll(terminal string) map[string]Reservation` — ReservedForAll returns a catalog-only map of reserved super+ keys for terminal without executing subprocesses or reading local files.
+- `func WarningMessage(key string, r Reservation) string` — WarningMessage formats a non-blocking human-readable warning explaining that a terminal or OS reserves key and may intercept it.
+
+### Types
+#### `type Options`
+Options configures terminal detection, config probing, and live terminal keybind queries.
+```go
+type Options struct {
+	Terminal	string
+
+	Getenv	func(string) string
+
+	Home	string
+
+	RunGhostty	func(ctx context.Context) (string, error)
+
+	RunRex	func(ctx context.Context) (string, error)
+
+	DisableDynamic	bool
+
+	ProbeTimeout	time.Duration
+
+	OS	string
+}
+```
+
+#### `type Reservation`
+Reservation describes a terminal or OS keybinding that may intercept a key chord before it reaches a terminal application.
+```go
+type Reservation struct {
+	Key		string	`json:"key"`
+	Terminal	string	`json:"terminal"`
+	Action		string	`json:"action"`
+	Dynamic		bool	`json:"dynamic,omitempty"`
+}
+```
+- `func CatalogFor(terminal string) []Reservation` — CatalogFor returns a copy of the embedded static reservations for terminal.
+- `func Check(key string, reserved map[string]Reservation) (Reservation, bool)` — Check reports whether key matches an entry in reserved after key normalization.
+- `func ParseGhosttyKeybinds(output string) []Reservation` — ParseGhosttyKeybinds parses `ghostty +list-keybinds` (plain or keybind= lines) into normalized super+ Reservations marked Dynamic: true.
+- `func ParseKittyConfig(content string) []Reservation` — ParseKittyConfig parses kitty.conf `map cmd+<key>` / `map super+<key>` lines into normalized super+ Reservations marked Dynamic: true.
+- `func ParseRexConfig(content string) []Reservation` — ParseRexConfig scans a Rex init.lua configuration for explicit super+/cmd+ keybinding references and returns normalized Reservations marked Dynamic: true.
+- `func ParseRexKeymapJSON(raw string) []Reservation` — ParseRexKeymapJSON parses the JSON output of `rex keymap --json` and returns normalized super+ Reservations marked Dynamic: true. Returns nil on empty or invalid JSON.
+
