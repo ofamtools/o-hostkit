@@ -17,10 +17,14 @@ import (
 
 // DictationConfig carries user settings for speech-to-text transcription.
 type DictationConfig struct {
-	Backend    string
-	Model      string
-	Language   string
-	Prompt     string
+	Backend  string
+	Model    string
+	Language string
+	Prompt   string
+	// Endpoint optionally points to a warm STT HTTP(S) URL or Unix socket path
+	// (e.g. "http://127.0.0.1:8000" or "/path/to/serve.sock"). When empty,
+	// phonon/fermion checks PHONON_SOCKET, PHONON_URL, and ~/.cache/phonon/serve.sock.
+	Endpoint   string
 	MaxSeconds int
 }
 

@@ -3,6 +3,7 @@
 package audio
 
 import (
+	"bytes"
 	"context"
 	"os/exec"
 )
@@ -12,6 +13,16 @@ import (
 func runCommand(ctx context.Context, name string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	return cmd.CombinedOutput()
+}
+
+// runCommandSplit executes a short-lived command with stdout and stderr captured separately.
+func runCommandSplit(ctx context.Context, name string, args ...string) (stdout, stderr []byte, err error) {
+	cmd := startCommand(ctx, name, args...)
+	var outBuf, errBuf bytes.Buffer
+	cmd.Stdout = &outBuf
+	cmd.Stderr = &errBuf
+	err = cmd.Run()
+	return outBuf.Bytes(), errBuf.Bytes(), err
 }
 
 // startCommand creates a managed child command (e.g. ffmpeg/rec audio capture) through

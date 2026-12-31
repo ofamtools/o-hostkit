@@ -117,6 +117,8 @@ type DictationConfig struct {
 	Model		string
 	Language	string
 	Prompt		string
+
+	Endpoint	string
 	MaxSeconds	int
 }
 ```

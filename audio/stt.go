@@ -38,6 +38,13 @@ func detectDictationCapability(platform string, cfg DictationConfig) DictationCa
 
 	tryBackend := func(name string) bool {
 		switch name {
+		case "phonon", "fermion":
+			sttPath, model, ok := detectPhononBackend(name, cfg)
+			if !ok {
+				return false
+			}
+			cap.STTBackend, cap.STTPath, cap.Model = name, sttPath, model
+			return true
 		case "whisper-cli":
 			path, err := exec.LookPath("whisper-cli")
 			if err != nil || path == "" {
@@ -82,7 +89,7 @@ func detectDictationCapability(platform string, cfg DictationConfig) DictationCa
 	if pref != "auto" {
 		_ = tryBackend(pref)
 	} else {
-		for _, candidate := range []string{"mlx_whisper", "whisper-cli", "whisper", "elevenlabs", "openai"} {
+		for _, candidate := range []string{"phonon", "mlx_whisper", "whisper-cli", "whisper", "elevenlabs", "openai"} {
 			if tryBackend(candidate) {
 				break
 			}
@@ -96,7 +103,7 @@ func detectDictationCapability(platform string, cfg DictationConfig) DictationCa
 			missing = append(missing, "recorder (install `brew install ffmpeg` or `sox`)")
 		}
 		if cap.STTBackend == "" {
-			missing = append(missing, "STT backend (install `whisper` / `mlx_whisper` / `whisper-cli` + ggml model, or set ELEVENLABS_API_KEY / OPENAI_API_KEY)")
+			missing = append(missing, "STT backend (install `phonon` / `fermion`, `mlx_whisper`, `whisper-cli` + ggml model, or `whisper`, or set ELEVENLABS_API_KEY / OPENAI_API_KEY)")
 		}
 		cap.SetupHint = "Missing " + strings.Join(missing, " and ") + ". You can still type or paste text in the dictation modal."
 	}
@@ -106,21 +113,44 @@ func detectDictationCapability(platform string, cfg DictationConfig) DictationCa
 func resolveWhisperCPPModel(configured string) string {
 	configured = strings.TrimSpace(configured)
 	if configured != "" {
-		if info, err := os.Stat(configured); err == nil && !info.IsDir() {
-			return configured
+		if info, err := os.Stat(expandHomePath(configured)); err == nil && !info.IsDir() {
+			return expandHomePath(configured)
+		}
+	}
+	for _, envKey := range []string{"WHISPER_CPP_MODEL", "WHISPER_MODEL_PATH"} {
+		if p := strings.TrimSpace(os.Getenv(envKey)); p != "" {
+			p = expandHomePath(p)
+			if info, err := os.Stat(p); err == nil && !info.IsDir() && info.Size() > 1024*1024 {
+				return p
+			}
 		}
 	}
 	home, _ := os.UserHomeDir()
-	searchDirs := []string{
-		filepath.Join(home, ".cache", "whisper"),
-		filepath.Join(home, ".local", "share", "whisper"),
-		filepath.Join(home, "models"),
-		"/opt/homebrew/share/whisper.cpp",
-		"/usr/local/share/whisper.cpp",
+	var searchDirs []string
+	if home != "" {
+		searchDirs = append(searchDirs,
+			filepath.Join(home, ".cache", "whisper"),
+			filepath.Join(home, ".cache", "whisper.cpp"),
+			filepath.Join(home, ".local", "share", "whisper"),
+			filepath.Join(home, "Library", "Application Support", "whisper.cpp"),
+			filepath.Join(home, "Library", "Caches", "whisper"),
+			filepath.Join(home, "models"),
+		)
 	}
+	searchDirs = append(searchDirs,
+		"/opt/homebrew/share/whisper.cpp",
+		"/opt/homebrew/share/whisper.cpp/models",
+		"/usr/local/share/whisper.cpp",
+		"/usr/local/share/whisper.cpp/models",
+	)
 	preferred := []string{"ggml-base.en.bin", "ggml-base.bin", "ggml-small.en.bin", "ggml-tiny.en.bin", "ggml-tiny.bin"}
-	if configured != "" && strings.HasSuffix(configured, ".bin") {
-		preferred = append([]string{filepath.Base(configured)}, preferred...)
+	if configured != "" {
+		switch {
+		case strings.HasSuffix(configured, ".bin"):
+			preferred = append([]string{filepath.Base(configured)}, preferred...)
+		case !strings.ContainsAny(configured, `/\`):
+			preferred = append([]string{"ggml-" + configured + ".bin"}, preferred...)
+		}
 	}
 	for _, dir := range searchDirs {
 		for _, name := range preferred {
@@ -143,6 +173,9 @@ func transcribeAudio(ctx context.Context, cfg DictationConfig, wavPath string) (
 	}
 
 	switch cap.STTBackend {
+	case "phonon", "fermion":
+		text, err := transcribePhonon(ctx, cap.STTBackend, cap.STTPath, cap.Model, cfg, wavPath)
+		return text, cap.STTBackend, err
 	case "whisper-cli":
 		text, err := transcribeWhisperCLI(ctx, cap.STTPath, cap.Model, cfg, wavPath)
 		return text, "whisper-cli", err
