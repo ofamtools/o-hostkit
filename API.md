@@ -176,6 +176,65 @@ type Service struct {
 - `func (s *Service) Transcribe(ctx context.Context, cfg DictationConfig, wavPath string) (string, string, error)` — Transcribe runs STT over an existing WAV/audio file.
 
 
+## `ofam.dev/o-hostkit/dedup` (`package dedup`)
+
+Package dedup computes content SHA-256 hashes and matches items against compiled hash, regex, and double-star glob ignore rules.
+
+### Constants
+```go
+const (
+	MaxHashFileBytes	= 1 << 20
+
+	ReviewUnreviewed	= "unreviewed"
+	ReviewAdded		= "added"
+	ReviewContext		= "context"
+	ReviewDismissed		= "dismissed"
+	ReviewIgnored		= "ignored"
+
+	MatchKindHash	= "hash"
+	MatchKindRegex	= "regex"
+	MatchKindGlob	= "glob"
+
+	IgnoreRuleKind	= "ignore_rule"
+)
+```
+
+### Functions
+- `func ComputeContentHash(kind string, props map[string]any, readFile func(string) ([]byte, error)) (string, int)` — ComputeContentHash extracts the primary content payload (value/body/code/url or file bytes at path, falling back to cleaned path) and returns its lowercase SHA-256 hex digest an...
+- `func IsReviewableKind(kind string) bool` — IsReviewableKind reports whether kind participates in content-hash dedup and project review.
+- `func MatchGlob(pattern, target string) bool` — MatchGlob matches target against a glob pattern supporting ** across path segments as well as *, ?, and [...].
+- `func ValidMatchKind(matchKind string) bool` — ValidMatchKind reports whether matchKind is a supported ignore_rule matcher kind.
+- `func ValidReviewStatus(status string) bool` — ValidReviewStatus reports whether status is a known reviewStatus enum value.
+
+### Types
+#### `type IgnoreMatcher`
+IgnoreMatcher compiles enabled ignore rules and tests captured items by hash, regex, or glob. Strictly encapsulated: zero exported fields.
+```go
+type IgnoreMatcher struct {
+	// contains filtered or unexported fields
+}
+```
+- `func NewIgnoreMatcher(rules []Rule) *IgnoreMatcher` — NewIgnoreMatcher compiles all enabled rules into an immutable IgnoreMatcher.
+- `func (m *IgnoreMatcher) Len() int` — Len returns the number of active compiled rules.
+- `func (m *IgnoreMatcher) Match(kind, contentHash string, props map[string]any, projectIDs ...string) (Rule, bool)` — Match reports whether an item matches any active ignore rule, respecting optional targetKind and projectId.
+
+#### `type Rule`
+Rule is a plain value representation of one ignore_rule record.
+```go
+type Rule struct {
+	ID		string
+	Title		string
+	MatchKind	string
+	Pattern		string
+	TargetKind	string
+	ProjectID	string
+	Enabled		bool
+	Reason		string
+}
+```
+- `func RulesFrom(n int, at func(i int) (string, map[string]any)) []Rule` — RulesFrom builds a slice of Rule values from an indexed source of record IDs and props maps.
+
+
 ## `ofam.dev/o-hostkit/rpcpipe` (`package rpcpipe`)
 
 ### Types
