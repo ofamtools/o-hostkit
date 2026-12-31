@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 160" width="840" height="160" role="img" aria-label="o-hostkit">
+  <title>o-hostkit — Host, IPC, audio, and telemetry utilities for Go</title>
+  <rect x="2" y="2" width="836" height="156" rx="20" fill="#1d1410" stroke="#4a352a" stroke-width="1.5"/>
+  <circle cx="80" cy="80" r="72" fill="#ffb43a" opacity="0.06"/>
+  <g opacity="0.18" stroke="#ffb43a" stroke-width="1.2">
+    <line x1="696" y1="28" x2="808" y2="28"/>
+    <line x1="724" y1="42" x2="808" y2="42"/>
+    <line x1="752" y1="56" x2="808" y2="56"/>
+  </g>
+  <g opacity="0.22">
+    <rect x="756" y="102" width="8" height="24" rx="2.5" fill="#ffb43a"/>
+    <rect x="770" y="92" width="8" height="34" rx="2.5" fill="#ffc24d"/>
+    <rect x="784" y="108" width="8" height="18" rx="2.5" fill="#e08a2c"/>
+    <rect x="798" y="84" width="8" height="42" rx="2.5" fill="#ffe3a0"/>
+  </g>
+  <rect x="28" y="28" width="104" height="104" rx="24" fill="#2a1a12" stroke="#5a3f30" stroke-width="1.5"/>
+  <circle cx="80" cy="82" r="40" fill="#ffb43a" opacity="0.16"/>
+  <rect x="48" y="48" width="11" height="64" rx="4" fill="#3f2a1f"/>
+  <rect x="65" y="48" width="11" height="64" rx="4" fill="#3f2a1f"/>
+  <rect x="82" y="48" width="11" height="64" rx="4" fill="#3f2a1f"/>
+  <rect x="99" y="48" width="11" height="64" rx="4" fill="#3f2a1f"/>
+  <rect x="48" y="78" width="11" height="34" rx="4" fill="#e08a2c"/>
+  <rect x="65" y="62" width="11" height="50" rx="4" fill="#ffb43a"/>
+  <rect x="82" y="86" width="11" height="26" rx="4" fill="#e08a2c"/>
+  <rect x="99" y="56" width="11" height="56" rx="4" fill="#ffc24d"/>
+  <rect x="48" y="69" width="11" height="5" rx="2.5" fill="#ffe3a0"/>
+  <rect x="65" y="53" width="11" height="5" rx="2.5" fill="#ffe3a0"/>
+  <rect x="82" y="77" width="11" height="5" rx="2.5" fill="#ffe3a0"/>
+  <rect x="99" y="47" width="11" height="5" rx="2.5" fill="#fff1d6"/>
+  <rect x="156" y="34" width="152" height="22" rx="11" fill="#2e1e15" stroke="#5a3f30" stroke-width="1"/>
+  <circle cx="169" cy="45" r="3.5" fill="#ffb43a"/>
+  <text x="180" y="49" fill="#e6c499" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">ofam.dev/o-hostkit</text>
+  <text x="156" y="97" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="40" font-weight="700" letter-spacing="-0.8"><tspan fill="#ffb43a">o-</tspan><tspan fill="#fff1d6">hostkit</tspan></text>
+  <text x="156" y="125" fill="#cbb192" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15">Host telemetry, process-tree monitor, audio, dedup &amp; IPC primitives for Go</text>
+</svg>
